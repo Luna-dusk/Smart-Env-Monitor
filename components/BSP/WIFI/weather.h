@@ -14,25 +14,35 @@
 #include <stdbool.h>
 
 /* ══════════════════════════════════════════════════════════════════
- * 凭据与地点 —— 换成你自己的再编译
+ * 凭据与地点
  *
- * 1. console.qweather.com 注册 → 应用管理 → 创建项目 → 得到 API KEY
- * 2. 同站「设置」里复制你的 API Host（不带 https://）
- * 3. 填到下面两行，重新烧录
+ * 真实值放在同目录的 **privacy.h**，那个文件不进版本库（.gitignore 已排除），
+ * 模板是 privacy.h.example。换 Key / 换城市只改 privacy.h，不要改本文件。
  *
- * 下面保留了明显的占位符特征（含 xxxx / your-），
- * weather_init() 会据此判断"还没配置"，直接不启动任务，
- * 界面上天气卡保持 "--"，不会发出无效请求。
+ * 没有 privacy.h 也能编译：下面的 #ifndef 默认值是占位符，
+ * weather_init() 会据此判断"还没配置"并直接不启动任务，
+ * 界面天气卡保持 "--"，不会每 30 分钟发一次注定 401 的请求。
  * ══════════════════════════════════════════════════════════════════ */
-#define WEATHER_API_HOST    "p43yfvb4rv.re.qweatherapi.com"
-#define WEATHER_API_KEY     "85bdf30c80d84ec494a4055c8827c53b"
+#if __has_include("privacy.h")
+#include "privacy.h"
+#endif
 
-/* 观测点：湘潭市区。新版 API 只认经纬度（最多两位小数），不返回城市名，
- * 所以城市文案单独给一个宏 —— 目前没上屏位置，留给以后天气卡占两行时用。
- * 坐标取自湘潭市行政范围（东经 111°58′~113°05′，北纬 27°21′~28°05′）的中心。 */
-#define WEATHER_LAT         "27.83"
-#define WEATHER_LON         "112.94"
-#define WEATHER_CITY_NAME   "湘潭"
+#ifndef WEATHER_API_HOST
+#define WEATHER_API_HOST    "xxxxxxxxxx.re.qweatherapi.com"
+#endif
+#ifndef WEATHER_API_KEY
+#define WEATHER_API_KEY     "your-api-key"
+#endif
+
+/* 观测点经纬度（新版 API 只认经纬度，最多两位小数，不返回城市名）
+ * 没填时是 0.00（几内亚湾）—— 配了 Key 却忘了配坐标的话，API 会返回空数据，
+ * 日志里看得到，不会静默显示别人家的天气。 */
+#ifndef WEATHER_LAT
+#define WEATHER_LAT         "0.00"
+#endif
+#ifndef WEATHER_LON
+#define WEATHER_LON         "0.00"
+#endif
 
 /* 轮询节奏：成功 30min 一次；失败按 1min → 5min → 15min 退避 */
 #define WEATHER_PERIOD_MS   (30 * 60 * 1000)
@@ -43,9 +53,7 @@ typedef struct {
     int      temp_now;
     int      temp_min;
     int      temp_max;
-    char     city[24];
     bool     valid;
-    uint32_t fetch_epoch;     /* 上次成功时间（time_t），失败时用来判断数据有多旧 */
 } weather_data_t;
 
 /**

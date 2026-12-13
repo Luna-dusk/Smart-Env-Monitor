@@ -58,12 +58,9 @@ extern const lv_font_t ui_font_cn_12;
  * cn_16 行高 31、cn_12 行高 14，这两个数字是下面所有坐标的计算基准。 */
 #define UI_FONT_CN_XS   (&ui_font_cn_12)
 #define UI_FONT_TIME    (&lv_font_montserrat_48)    /* 时钟 12:34，行高 52 */
-#define UI_FONT_NUM_L   (&lv_font_montserrat_28)    /* 备用：行高 30 */
 #define UI_FONT_NUM_M   (&lv_font_montserrat_24)    /* 数值主力：行高 27 */
 #define UI_FONT_NUM_S   (&lv_font_montserrat_20)    /* 底栏闹钟 07:00：行高 22 */
 #define UI_FONT_SYM     (&lv_font_montserrat_14)    /* LV_SYMBOL 图标，行高 16 */
-
-extern const lv_font_t ui_font_cn_12;
 
 /* ══════════════════════════════════════════════════════════════════
  * 色板（ui.md 第 28~35 行 / 第 41~51 行）
@@ -188,8 +185,6 @@ ui_wx_kind_t ui_wx_kind_from_text(const char *cond_text);
  * @return 新建的图形对象（最后一个子对象），一般不需要保存
  */
 lv_obj_t *ui_icon_weather(lv_obj_t *parent, int x, int y, ui_wx_kind_t kind);
-/** @brief 定位针 */
-lv_obj_t *ui_icon_pin(lv_obj_t *parent, int x, int y);
 /** @brief 绿色对勾 */
 lv_obj_t *ui_icon_check(lv_obj_t *parent, int x, int y);
 

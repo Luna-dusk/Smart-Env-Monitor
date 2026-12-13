@@ -11,7 +11,7 @@
  *   y  26~100  时钟区   Montserrat48 "12:34" + 16px "2026-11-18 星期三"
  *   y 104~152  温湿度卡 左 25°C / 右 45%，中间 1px 分隔线
  *   y 156~214  空气卡   TVOC / HCHO / eCO2 + 10 格等级色条 + "轻度污染"
- *   y 218~266  天气卡   多云 25°C      右对齐 18~27°C / 广州
+ *   y 218~266  天气卡   多云 25°C      右对齐 18~27°C
  *   y 270~318  底栏     铃铛 07:00 ON | 对勾 SNTP 已同步
  *
  * 线程模型（与 lcd_ui.c 的影子变量同一套路）：
@@ -23,7 +23,7 @@
  */
 
 #include "lvgl.h"
-#include "lcd_ui.h"       /* lcd_status_t / lcd_emotion_t */
+#include "lcd_ui.h"       /* lcd_status_t */
 #include <stdint.h>
 #include <stdbool.h>
 
@@ -53,13 +53,13 @@ typedef struct {
     int      temp_now;
     int      temp_min;
     int      temp_max;
-    char     city[24];
     bool     weather_valid;
 
     /* 闹钟 */
     uint8_t  alarm_hour;
     uint8_t  alarm_min;
     bool     alarm_on;
+    bool     alarm_setting;     /* 正在设置：底栏时间闪烁 */
 
     /* 链路状态 */
     bool     wifi_ok;
@@ -88,13 +88,8 @@ const char *screen_home_get_clock(void);
 
 /**
  * @brief 设置链路状态（影响状态栏 WiFi 图标亮/灰）
- * @note  LVGL 静态屏不画表情，lcd_emotion_t 语义已废弃，
- *        screen_home_set_emotion() 保留为空实现仅为兼容 lcd_ui 引擎。
  */
 void screen_home_set_status(lcd_status_t st);
-
-/** @brief 空实现（保留接口，仪表盘无表情区） */
-void screen_home_set_emotion(lcd_emotion_t emo);
 
 /**
  * @brief 推送一份数据快照（任意任务可调，非阻塞）

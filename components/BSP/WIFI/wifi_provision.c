@@ -2,15 +2,11 @@
  * @file wifi_provision.c  SoftAP + Captive Portal 网页配网
  *
  * 流程：wifi 任务调用 wifi_provision_run()（阻塞）进入配网：
- *   1. 切 APSTA，开热点 "AI巡检-XXXXXX"（MAC 后 3 字节，开放无密码）；
+ *   1. 切 APSTA，开热点 "ESP配网服务"（开放无密码）；
  *   2. 启动 UDP:53 DNS 劫持（所有域名都解析到设备）+ httpd 配网页；
  *   3. 手机连热点后 captive portal 自动弹页（404 统一 302 回首页）；
  *   4. /save 把凭证写入 NVS 并触发 STA 试连，/status 供页面轮询结果；
  *   5. GOT_IP 钩子触发后延时 3s 关门户/热点，LED 转常亮。
- *
- * 已知限制：
- *   - 重配网成功后 ESP-NOW 不会自动恢复（其任务 30s 超时自删，重启恢复）；
- *   - 服务器地址/密钥仍为编译期宏（AI_CHAT/my_client.h），不在本模块范围。
  */
 #include <stdio.h>
 #include <string.h>
@@ -24,7 +20,6 @@
 #include "esp_event.h"
 #include "esp_netif.h"
 #include "esp_http_server.h"
-#include "esp_mac.h"
 #include "nvs.h"
 #include "lwip/sockets.h"
 #include "esp_log.h"
@@ -387,7 +382,15 @@ static void dns_server_task(void *arg)
     struct sockaddr_in from;
     socklen_t flen = sizeof(from);
     while (s_dns_run) {
+        flen = sizeof(from);   /* recvfrom 每轮都会改写它，不清回去下一轮会用旧值 */
         int n = recvfrom(sock, rx, sizeof(rx), 0, (struct sockaddr *)&from, &flen);
+        if (n < 0) {
+            /* 套接字出错（ENOBUFS/被 shutdown 等）。绝不能直接 continue：
+             * recvfrom 立即返回 -1 会把这个 while 变成无延时忙等，
+             * 优先级 5 的任务能把整个核吃满。退一步再试。 */
+            vTaskDelay(pdMS_TO_TICKS(20));
+            continue;
+        }
         if (n < 12) {
             continue;   /* 不足一个 DNS 头 */
         }

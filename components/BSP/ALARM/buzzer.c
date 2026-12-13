@@ -13,7 +13,7 @@ static const char *TAG = "BUZZER";
 #define BUZZER_DUTY_BITS      LEDC_TIMER_10_BIT
 #define BUZZER_DUTY_MAX       1023      /* 10 bit 满量程 */
 
-/* 闹钟渐强参数：20% 起步，每 500ms 加 20%，约 2.5s 达到最大音量 */
+/* 闹钟渐强参数：20% 起步，每 500ms 加 20%，约 2s 达到最大音量 */
 #define ALARM_DUTY_START      204
 #define ALARM_DUTY_STEP       205
 #define ALARM_FADE_STEP_MS    500
@@ -21,16 +21,6 @@ static const char *TAG = "BUZZER";
 static bool          s_inited  = false;
 static volatile bool s_ringing = false;
 static TaskHandle_t  s_alarm_task = NULL;
-
-/**
- * @brief  占空比百分比 → 10 bit 原始值
- * @param  pct 0~100，超过 100 按 100 处理
- */
-static uint32_t duty_from_pct(uint8_t pct)
-{
-    if (pct > 100) pct = 100;
-    return (uint32_t)pct * BUZZER_DUTY_MAX / 100;
-}
 
 /**
  * @brief  闹钟渐强任务
@@ -46,12 +36,18 @@ static void alarm_fade_task(void *arg)
 {
     (void)arg;
 
+    /* 204 → 409 → 614 → 819 → 1023（clamp）→ 停手。
+     * ⚠ 递增后必须 clamp：204+205*4 = 1024 > BUZZER_DUTY_MAX，不 clamp 的
+     * 话第 5 档被 if 挡在外面，音量永远停在 819/1023 = 80%，到不了满音量。
+     * 写完最大档后把 duty 抬到 MAX+1，让 if 条件自然失效、不再反复写寄存器。 */
     uint32_t duty = ALARM_DUTY_START;
     for (;;) {
         if (duty <= BUZZER_DUTY_MAX) {
             ledc_set_duty(BUZZER_LEDC_MODE, BUZZER_LEDC_CHANNEL, duty);
             ledc_update_duty(BUZZER_LEDC_MODE, BUZZER_LEDC_CHANNEL);
-            duty += ALARM_DUTY_STEP;
+            duty = (duty + ALARM_DUTY_STEP > BUZZER_DUTY_MAX)
+                       ? (uint32_t)BUZZER_DUTY_MAX + 1
+                       : duty + ALARM_DUTY_STEP;
         }
         vTaskDelay(pdMS_TO_TICKS(ALARM_FADE_STEP_MS));
     }
@@ -88,20 +84,6 @@ void buzzer_init(void)
     ESP_LOGI(TAG, "buzzer ready GPIO%d %dHz", (int)BUZZER_GPIO, BUZZER_FREQ_ALARM);
 }
 
-void buzzer_tone(uint32_t freq_hz, uint8_t duty_pct)
-{
-    if (!s_inited) return;
-
-    if (freq_hz == 0 || duty_pct == 0) {
-        buzzer_stop();
-        return;
-    }
-
-    ledc_set_freq(BUZZER_LEDC_MODE, BUZZER_LEDC_TIMER, freq_hz);
-    ledc_set_duty(BUZZER_LEDC_MODE, BUZZER_LEDC_CHANNEL, duty_from_pct(duty_pct));
-    ledc_update_duty(BUZZER_LEDC_MODE, BUZZER_LEDC_CHANNEL);
-}
-
 /**
  * @brief  内部使用：停掉渐强任务（不碰占空比）
  *
@@ -114,26 +96,6 @@ static void alarm_task_kill(void)
         s_alarm_task = NULL;
     }
     s_ringing = false;
-}
-
-void buzzer_stop(void)
-{
-    if (!s_inited) return;
-
-    /* 闹钟还在跑的话先把渐强任务停掉，否则它下一拍又把占空比写回去 */
-    if (s_ringing) alarm_task_kill();
-
-    ledc_set_duty(BUZZER_LEDC_MODE, BUZZER_LEDC_CHANNEL, 0);
-    ledc_update_duty(BUZZER_LEDC_MODE, BUZZER_LEDC_CHANNEL);
-}
-
-void buzzer_beep(uint32_t freq_hz, uint32_t duration_ms)
-{
-    if (!s_inited) return;
-
-    buzzer_tone(freq_hz ? freq_hz : BUZZER_FREQ_TICK, BUZZER_DUTY_PCT);
-    vTaskDelay(pdMS_TO_TICKS(duration_ms));
-    buzzer_stop();
 }
 
 void buzzer_alarm_start(void)
@@ -159,9 +121,4 @@ void buzzer_alarm_stop(void)
 
     ledc_set_duty(BUZZER_LEDC_MODE, BUZZER_LEDC_CHANNEL, 0);
     ledc_update_duty(BUZZER_LEDC_MODE, BUZZER_LEDC_CHANNEL);
-}
-
-bool buzzer_alarm_is_ringing(void)
-{
-    return s_ringing;
 }

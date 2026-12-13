@@ -11,8 +11,6 @@
 #include "esp_err.h"
 
 #define WIFI_CONNECTED_BIT BIT(0) //WiFi 连接成功标志位
-#define WIFI_FAIL_BIT      BIT(1) //兼容保留：重试已改为无限指数退避，不再置位
-#define CONFIG_ESPNOW_CHANNEL 0
 /**
  * @brief  创建 WiFi 事件组并启动 STA 连接任务
  * @return ESP_OK / ESP_ERR_INVALID_STATE(重复调用) / ESP_ERR_NO_MEM

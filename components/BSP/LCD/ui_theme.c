@@ -177,11 +177,6 @@ lv_obj_t *ui_icon_drop(lv_obj_t *parent, int x, int y)
     return symbol(parent, LV_SYMBOL_TINT, x, y, UI_COL_DROP);
 }
 
-lv_obj_t *ui_icon_pin(lv_obj_t *parent, int x, int y)
-{
-    return symbol(parent, LV_SYMBOL_GPS, x, y, UI_COL_TEXT_DIM);
-}
-
 lv_obj_t *ui_icon_check(lv_obj_t *parent, int x, int y)
 {
     return symbol(parent, LV_SYMBOL_OK, x, y, UI_COL_OK);

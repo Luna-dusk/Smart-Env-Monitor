@@ -1,4 +1,11 @@
 dependencies:
+  esp-idf-lib/dht:
+    component_hash: 257e0d75dc0cc7d274f64860ea389c815cfc056997e74454ac8a815d16008c10
+    dependencies: []
+    source:
+      registry_url: https://components.espressif.com/
+      type: service
+    version: 1.3.0
   idf:
     source:
       type: idf
@@ -11,8 +18,9 @@ dependencies:
       type: service
     version: 8.3.11
 direct_dependencies:
+- esp-idf-lib/dht
 - idf
 - lvgl/lvgl
-manifest_hash: 0cb30bcc1d96fe59914be7e59d66cb9967431b1cd64ba7e0c6a1a063dc539073
+manifest_hash: d79dbc41a72415968ec5972926126c1ba4582569c05c640f1f9894382e2860c0
 target: esp32s3
 version: 2.0.0

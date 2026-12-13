@@ -5,7 +5,7 @@
  * @brief ST7789 SPI 240×320 + LVGL 8.3 移植层 + UI 引擎（实机实现）
  *
  * 分层（LCD/README.md 第 0 节）：
- *   业务层  AFE_SR / CHAT / MultiNet → 只调 lcd_ui_set_status/set_emotion
+ *   业务层  AFE_SR / CHAT / MultiNet → 只调 lcd_ui_set_status
  *   接口层  lcd_ui.h（本文件的非 static 函数，签名别动）
  *   实现层  本文件（移植层）+ ui_theme / ui_widgets / screen_home（界面）
  *
@@ -93,7 +93,6 @@ static void font_selfcheck(void);   /* 定义在下方"对外接口"区之前 */
 
 /* ── 跨线程影子变量（README.md 3.5：只写不读，谁最后写谁生效）───── */
 static volatile lcd_status_t  s_status_req  = LCD_STATUS_STANDBY;
-static volatile lcd_emotion_t s_emotion_req = LCD_EMO_NORMAL;
 static volatile bool          s_dirty;
 
 /* 供 lcd_ui_task 打印用（不在热路径上） */
@@ -102,21 +101,7 @@ static const char *status_name(lcd_status_t st)
     switch (st) {
     case LCD_STATUS_STANDBY:    return "STANDBY";
     case LCD_STATUS_CONNECTING: return "CONNECTING";
-    case LCD_STATUS_LISTENING:  return "LISTENING";
-    case LCD_STATUS_REPLYING:   return "REPLYING";
     default:                    return "?";
-    }
-}
-
-static const char *emotion_name(lcd_emotion_t emo)
-{
-    switch (emo) {
-    case LCD_EMO_SMILE:  return "SMILE";
-    case LCD_EMO_CRY:    return "CRY";
-    case LCD_EMO_NORMAL: return "NORMAL";
-    case LCD_EMO_ANGRY:  return "ANGRY";
-    case LCD_EMO_DROOL:  return "DROOL";
-    default:             return "?";
     }
 }
 
@@ -472,12 +457,10 @@ static void ui_consume_state(void)
     }
     s_dirty = false;   /* 先清脏再取值：竞态最坏多刷一帧，无害 */
 
-    lcd_status_t  st  = (lcd_status_t)s_status_req;
-    lcd_emotion_t emo = (lcd_emotion_t)s_emotion_req;
+    lcd_status_t st = (lcd_status_t)s_status_req;
 
-    ESP_LOGD(TAG, "apply status=%s emotion=%s", status_name(st), emotion_name(emo));
+    ESP_LOGD(TAG, "apply status=%s", status_name(st));
     screen_home_set_status(st);
-    screen_home_set_emotion(emo);
 }
 
 void lcd_ui_task(void *arg)
@@ -561,14 +544,5 @@ void lcd_ui_set_status(lcd_status_t st)
                  (unsigned)s_loop_count, (unsigned)s_flush_count,
                  (d != NULL) ? (int)lv_disp_get_draw_buf(d)->flushing : -1,
                  (int)eTaskGetState(s_lcd_task));
-    }
-}
-
-void lcd_ui_set_emotion(lcd_emotion_t emo)
-{
-    if (emo != s_emotion_req) {
-        s_emotion_req = emo;
-        s_dirty = true;
-        ESP_LOGI(TAG, "emotion -> %s", emotion_name(emo));
     }
 }

@@ -14,7 +14,6 @@
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
-#include <time.h>
 
 static const char *TAG = "WEATHER";
 
@@ -177,6 +176,15 @@ static int http_get(const char *url)
 
         if (total == 0) {
             ESP_LOGW(TAG, "空响应");
+            break;
+        }
+
+        /* 缓冲被填满 = 后面可能还有没读完的数据。半截 JSON 必定解析失败，
+         * 不在这里拦下来，日志会报成"JSON 解析失败"，把真因（BODY_CAP 不够）
+         * 藏得干干净净。 */
+        if (total == (int)sizeof(s_raw) - 1) {
+            ESP_LOGW(TAG, "响应体超过 %u 字节上限，已截断",
+                     (unsigned)(sizeof(s_raw) - 1));
             break;
         }
 
@@ -370,9 +378,7 @@ static void weather_task(void *arg)
         bool ok = fetch_current(&tmp) && fetch_daily(&tmp);
 
         if (ok) {
-            tmp.valid       = true;
-            tmp.fetch_epoch = (uint32_t)time(NULL);
-            snprintf(tmp.city, sizeof(tmp.city), "%s", WEATHER_CITY_NAME);
+            tmp.valid = true;
             s_data = tmp;
             fail = 0;
             ESP_LOGI(TAG, "%s %d°C (%d~%d°C)", tmp.cond_text, tmp.temp_now,

@@ -1,0 +1,26 @@
+#ifndef __PRIVACY_H
+#define __PRIVACY_H
+
+/**
+ * @file  privacy.h.example
+ * @brief privacy.h 的模板 —— 这个文件**会**进版本库，真实值不要写在这里
+ *
+ * 用法：
+ *     cp components/BSP/WIFI/privacy.h.example components/BSP/WIFI/privacy.h
+ * 然后填入自己的值。privacy.h 已被 .gitignore 排除。
+ *
+ * 没有 privacy.h 也能编译：weather.h 里给的是占位符，
+ * weather_init() 会识别出 "xxxx" / "your-" 并直接跳过天气任务，
+ * 界面天气卡保持 "--"，不会发出注定 401 的请求。
+ */
+
+/* 和风天气控制台 → 应用管理 → 创建项目 → 得到 API KEY；
+ * 同一页「设置」里复制 API Host（不带 https://，每个账号不同）。 */
+#define WEATHER_API_HOST    "xxxxxxxxxx.re.qweatherapi.com"
+#define WEATHER_API_KEY     "your-api-key"
+
+/* 观测点经纬度（新版 API 只认经纬度，最多两位小数，不返回城市名） */
+#define WEATHER_LAT         "39.90"
+#define WEATHER_LON         "116.40"
+
+#endif /* __PRIVACY_H */

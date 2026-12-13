@@ -7,7 +7,6 @@
 #include <time.h>
 
 static const char *TAG = "SCREEN_HOME";
-#define BAR_H            20
 #define CLOCK_TIME_Y     16
 #define CLOCK_DATE_Y     68
 
@@ -286,10 +285,6 @@ static void create_air_card(void)
 
 /**
  * @brief 天气卡 y246 h35 —— 单行：左「云 + 多云 + 25°C」，右「18~27°C」
- *
- * 城市没有上屏：240 宽单行里，右侧要放"18~27°C"和"广州"两段就必然和左侧
- * 的"多云 25°C"重叠。数据字段保留在 ui_dashboard_data_t.city 里，
- * 等以后天气卡能占两行再显示。
  */
 static void create_weather_card(void)
 {
@@ -388,6 +383,23 @@ static void refresh_cb(lv_timer_t *t)
 
     refresh_date();
 
+    /* 设置模式：底栏闹钟时间以 1Hz 闪烁（定时器 500ms，每拍翻转）。
+     * 放在 s_dirty 判断之前 —— 闪烁期间数据可能一秒才推一次，
+     * 若被脏标志挡住就只有改键那一刻才闪，看不出"正在设置"。
+     * 用 s_blink_was 只在退出时恢复一次可见，避免每拍都去碰控件。 */
+    static bool s_blink_on;
+    static bool s_blink_was;
+    if (s_data.alarm_setting) {
+        s_blink_on = !s_blink_on;
+        if (s_blink_on) lv_obj_clear_flag(s_lbl_alarm_time, LV_OBJ_FLAG_HIDDEN);
+        else            lv_obj_add_flag(s_lbl_alarm_time, LV_OBJ_FLAG_HIDDEN);
+        s_blink_was = true;
+    } else if (s_blink_was) {
+        lv_obj_clear_flag(s_lbl_alarm_time, LV_OBJ_FLAG_HIDDEN);
+        s_blink_on  = false;
+        s_blink_was = false;
+    }
+
     if (!s_dirty) return;
     s_dirty = false;
 
@@ -405,10 +417,13 @@ static void refresh_cb(lv_timer_t *t)
         lv_obj_set_style_text_color(s_lbl_temp_val, UI_COL_TEXT, 0);
         snprintf(buf, sizeof(buf), "%u%%", (unsigned)d->humi_rh);
         set_text_if_changed(s_lbl_humi_val, buf);
+        lv_obj_set_style_text_color(s_lbl_humi_val, UI_COL_TEXT, 0);
     } else {
         set_text_if_changed(s_lbl_temp_val, "--");
         set_text_if_changed(s_lbl_humi_val, "--%");
+        /* 两个数值要一起灰显 —— 只灰温度会看着像湿度还在正常上报 */
         lv_obj_set_style_text_color(s_lbl_temp_val, UI_COL_TEXT_DIM, 0);
+        lv_obj_set_style_text_color(s_lbl_humi_val, UI_COL_TEXT_DIM, 0);
     }
 
     /* ── 空气质量 ── */
@@ -539,8 +554,8 @@ void screen_home_create(void)
     lv_timer_create(refresh_cb, 500, NULL);
     s_dirty = true;     /* 先把一帧全 "--" 推上去 */
 
-    ESP_LOGI(TAG, "dashboard created (cn16 lh=31, bar=%d temp=%d air=%d wx=%d bottom=%d)",
-             BAR_H, CARD_TEMP_Y, CARD_AIR_Y, CARD_WX_Y, CARD_BAR_Y);
+    ESP_LOGI(TAG, "dashboard created (cn16 lh=31, temp=%d air=%d wx=%d bottom=%d)",
+             CARD_TEMP_Y, CARD_AIR_Y, CARD_WX_Y, CARD_BAR_Y);
 }
 
 void screen_home_set_clock(const char *hhmm)
@@ -558,15 +573,12 @@ const char *screen_home_get_clock(void)
 void screen_home_set_status(lcd_status_t st)
 {
     if (s_icon_wifi == NULL) return;
-    if (st == LCD_STATUS_CONNECTING) {
-        lv_obj_set_style_text_color(s_icon_wifi, UI_COL_TEXT_DIM, 0);
-    }
-}
-
-void screen_home_set_emotion(lcd_emotion_t emo)
-{
-    /* 空实现：仪表盘没有表情区，保留仅为兼容 lcd_ui.c 引擎的调用点 */
-    (void)emo;
+    /* 两个状态都要显式写颜色：只处理 CONNECTING 的话，
+     * 联网成功后图标要靠 refresh_cb 的 d->wifi_ok 才能恢复亮白，
+     * 中间会闪一帧灰的。 */
+    lv_obj_set_style_text_color(s_icon_wifi,
+                                (st == LCD_STATUS_CONNECTING) ? UI_COL_TEXT_DIM
+                                                              : UI_COL_TEXT, 0);
 }
 
 void screen_home_update(const ui_dashboard_data_t *d)

@@ -5,8 +5,8 @@ sdkconfig.defaults
 managed_components/
 
 # ---- 本地私有配置 / 密钥 ----
-HANDOFF.md
-Project_Design.md
+# 天气 API 凭据与观测点坐标（模板见 components/BSP/WIFI/privacy.h.example）
+privacy.h
 .env
 .env.*
 !.env.example
@@ -35,3 +35,6 @@ __pycache__/
 # ---- 系统 ----
 .DS_Store
 Thumbs.db
+
+# ---- 文件管理器回收站 ----
+.Trash-*

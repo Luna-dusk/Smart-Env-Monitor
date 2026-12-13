@@ -13,26 +13,15 @@
  *
  * 2026-11-18 重构：原来的"守护环 + 语音对话屏"整套已移除。
  * 本工程是环境监测仪，界面是单页仪表盘（ui/ui.md），不再有对话屏、
- * 也没有 lcd_ui_chat_* 系列接口。表情枚举仅为兼容引擎保留。
+ * 也没有 lcd_ui_chat_* 系列接口。
  */
 
 #include <stdbool.h>
-
-/** 屏幕表情（已废弃：仪表盘没有表情区，仅 screen_home_set_emotion 空实现兜底） */
-typedef enum {
-    LCD_EMO_SMILE  = 0,
-    LCD_EMO_CRY    = 1,
-    LCD_EMO_NORMAL = 2,
-    LCD_EMO_ANGRY  = 3,
-    LCD_EMO_DROOL  = 4,
-} lcd_emotion_t;
 
 /** 链路状态：仪表盘上只体现为状态栏 WiFi 图标的亮/灰 */
 typedef enum {
     LCD_STATUS_STANDBY    = 0,   /* 待机（已联网）*/
     LCD_STATUS_CONNECTING = 1,   /* 联网中 → WiFi 图标灰显 */
-    LCD_STATUS_LISTENING  = 2,   /* 预留（无语音功能）*/
-    LCD_STATUS_REPLYING   = 3,   /* 预留（无语音功能）*/
 } lcd_status_t;
 
 /**
@@ -53,8 +42,5 @@ void lcd_ui_task(void *arg);
 /* 线程安全：任意任务可调用，下一帧生效 */
 /** @brief 设置链路状态（只影响状态栏 WiFi 图标颜色） */
 void lcd_ui_set_status(lcd_status_t st);
-
-/** @brief 设置屏幕表情（空实现，仪表盘无表情区） */
-void lcd_ui_set_emotion(lcd_emotion_t emo);
 
 #endif /* __LCD_UI_H__ */
